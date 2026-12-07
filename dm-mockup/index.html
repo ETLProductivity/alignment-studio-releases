@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DM Mockup Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#e6e6e6;font-family:-apple-system,"SF Pro Text",system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.app{display:flex;min-height:100vh}
+/* ---------- editor ---------- */
+.editor{width:390px;flex:none;height:100vh;overflow-y:auto;padding:20px 20px 60px;background:#151517;border-right:1px solid #232326}
+.editor h1{font-size:18px;margin:0 0 4px}
+.editor .sub{font-size:12px;color:#8e8e93;margin:0 0 18px}
+.card{background:#1c1c1f;border:1px solid #2a2a2e;border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:0 0 10px}
+label{display:block;font-size:12px;color:#a1a1a6;margin:8px 0 4px}
+input[type=text],input[type=number],select,textarea{width:100%;background:#0e0e10;border:1px solid #2e2e33;color:#fff;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+textarea{resize:vertical;min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:#d1d1d6;margin:8px 0 0;cursor:pointer}
+.check input{width:16px;height:16px;accent-color:#3797f0}
+.btn{background:#2c2c30;color:#fff;border:0;border-radius:8px;padding:9px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:#38383d}
+.btn.primary{background:#3797f0}.btn.primary:hover{background:#4aa3f5}
+.btn.danger{background:#3a1d1f;color:#ff6b6b}
+.btn.full{width:100%;margin-top:10px}
+.seg{display:flex;background:#0e0e10;border:1px solid #2e2e33;border-radius:8px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;color:#a1a1a6;padding:7px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{background:#3797f0;color:#fff}
+.avpick{display:flex;align-items:center;gap:10px;margin-top:4px}
+.avpick img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#333}
+.file{font-size:12px;color:#a1a1a6}
+.hint{font-size:11px;color:#6e6e73;margin-top:6px}
+.mlist{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto}
+.mitem{display:flex;align-items:center;gap:8px;background:#0e0e10;border:1px solid #2a2a2e;border-radius:8px;padding:6px 8px;font-size:13px}
+.mitem.editing{border-color:#3797f0}
+.tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;flex:none}
+.tag.me{background:#3b2e7a;color:#c9b8ff}.tag.them{background:#333;color:#ddd}.tag.sys{background:#1f2f22;color:#8fd19e}
+.mtext{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mitem button{background:none;border:0;color:#8e8e93;cursor:pointer;font-size:13px;padding:2px 4px}
+.mitem button:hover{color:#fff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2c2c30;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+
+/* ---------- stage / phone ---------- */
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;min-height:100vh}
+.phone{width:390px;height:844px;background:#000;border-radius:54px;position:relative;overflow:hidden;color:#f5f5f5;display:flex;flex-direction:column;
+  box-shadow:0 0 0 11px #1a1a1c,0 0 0 13px #3a3a3e,0 40px 100px rgba(0,0,0,.7);
+  font-family:-apple-system,"SF Pro Text",system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.phone.exporting{border-radius:0;box-shadow:none}
+.statusbar{height:54px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:16px 30px 0 52px;font-size:17px;font-weight:600;letter-spacing:-.2px}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;background:#000;border-radius:20px}
+.sb-right{display:flex;align-items:center;gap:6px}
+.batt{display:flex;align-items:center;gap:1px}
+.batt-body{width:25px;height:12.5px;border:1px solid rgba(255,255,255,.45);border-radius:4px;padding:1.5px}
+.batt-fill{height:100%;background:#fff;border-radius:2px}
+.batt-cap{width:1.5px;height:4px;background:rgba(255,255,255,.45);border-radius:0 1px 1px 0}
+
+.header{height:58px;flex:none;display:flex;align-items:center;padding:0 14px 0 8px;gap:10px;border-bottom:.5px solid #1f1f1f}
+.header .back{display:flex}
+.h-av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}
+.h-txt{flex:1;min-width:0;line-height:1.2}
+.h-name{font-size:16px;font-weight:700;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+.h-sub{font-size:12px;color:#a8a8a8;margin-top:1px}
+.h-icons{display:flex;gap:22px;align-items:center}
+.badge{display:inline-block;width:13px;height:13px;flex:none}
+
+.chat{flex:1;overflow-y:auto;padding:6px 14px 6px 12px;display:flex;flex-direction:column;scrollbar-width:none}
+.chat::-webkit-scrollbar{display:none}
+.chat-inner{margin-top:auto;display:flex;flex-direction:column}
+.intro{display:flex;flex-direction:column;align-items:center;padding:22px 0 26px;text-align:center}
+.intro img{width:96px;height:96px;border-radius:50%;object-fit:cover}
+.intro .n{font-size:20px;font-weight:700;margin-top:12px;display:flex;align-items:center;gap:5px}
+.intro .u{font-size:14px;color:#a8a8a8;margin-top:2px}
+.intro .s{font-size:13px;color:#a8a8a8;margin-top:6px}
+.intro .vp{margin-top:14px;background:#262626;color:#fff;font-size:14px;font-weight:600;padding:7px 16px;border-radius:8px}
+.sep{text-align:center;color:#a8a8a8;font-size:12px;font-weight:600;margin:14px 0 10px}
+.row{display:flex;align-items:flex-end;gap:8px;margin-top:2px}
+.row.gs{margin-top:9px}
+.row.me{justify-content:flex-end}
+.row.react{margin-bottom:16px}
+.av-slot{width:28px;height:28px;flex:none}
+.av-slot img{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block}
+.bwrap{position:relative;max-width:74%}
+.bubble{padding:9px 14px;font-size:16px;line-height:21px;border-radius:22px;white-space:pre-wrap;word-wrap:break-word;letter-spacing:-.1px}
+.them .bubble{background:#262626}
+.me .bubble{background:linear-gradient(160deg,#a646ff 0%,#6e4bff 45%,#3e6cff 100%);color:#fff}
+.them.cp .bubble,.them.cp .photo{border-top-left-radius:5px}
+.them.cn .bubble,.them.cn .photo{border-bottom-left-radius:5px}
+.me.cp .bubble,.me.cp .photo{border-top-right-radius:5px}
+.me.cn .bubble,.me.cn .photo{border-bottom-right-radius:5px}
+.emoji{font-size:44px;line-height:52px;padding:0 2px}
+.photo{display:block;max-width:230px;max-height:310px;border-radius:20px;object-fit:cover}
+.react-pill{position:absolute;bottom:-15px;background:#262626;border:2px solid #000;border-radius:14px;padding:1px 5px;font-size:13px;line-height:18px}
+.them .react-pill{left:8px}.me .react-pill{right:8px}
+.voice{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px}
+.vplay{width:26px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;flex:none}
+.wave{display:flex;align-items:center;gap:2px;height:28px}
+.wave i{display:block;width:3px;border-radius:2px;background:#fff;opacity:.45}
+.wave i.on{opacity:1}
+.vdur{font-size:13px;font-weight:500;min-width:30px;font-variant-numeric:tabular-nums}
+.seen{align-self:flex-end;color:#a8a8a8;font-size:12px;margin:5px 2px 0}
+.typing .bubble{display:flex;gap:4px;padding:13px 14px}
+.typing .bubble i{width:7px;height:7px;border-radius:50%;background:#8e8e8e;animation:blink 1.2s infinite}
+.typing .bubble i:nth-child(2){animation-delay:.2s}.typing .bubble i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+.pop{animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+
+.composer{flex:none;padding:8px 12px 4px}
+.pill{height:46px;background:#262626;border-radius:23px;display:flex;align-items:center;padding:0 6px;gap:10px}
+.cam{width:34px;height:34px;border-radius:50%;background:#3797f0;display:grid;place-items:center;flex:none}
+.ph{flex:1;color:#a8a8a8;font-size:16px}
+.c-icons{display:flex;gap:14px;align-items:center;padding-right:8px}
+.home{height:30px;flex:none;display:flex;justify-content:center;align-items:center;position:relative}
+.home i{width:136px;height:5px;border-radius:3px;background:#fff}
+.mark{position:absolute;right:22px;bottom:9px;font-size:8px;color:#3a3a3a;letter-spacing:.05em}
+
+@media(max-width:900px){.app{flex-direction:column-reverse}.editor{width:auto;height:auto;border-right:0}.stage{min-height:auto}}
+@media(max-width:440px){.phone{transform:scale(.86);transform-origin:top center;margin-bottom:-110px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="editor">
+    <h1>DM Mockup Studio</h1>
+    <p class="sub">Dark-mode chat mockups with fictional characters for roleplay and stories.</p>
+
+    <div class="card">
+      <h2>Character</h2>
+      <div class="avpick"><img id="avPrev" alt=""><input type="file" id="avFile" accept="image/*" class="file"></div>
+      <div class="row2">
+        <div><label>Display name</label><input type="text" id="cName"></div>
+        <div><label>Username</label><input type="text" id="cUser"></div>
+      </div>
+      <label>Status line (under name)</label><input type="text" id="cStatus" placeholder="Active now / Active 5m ago">
+      <div class="row2">
+        <div><label>Followers</label><input type="text" id="cFollowers"></div>
+        <div><label>Posts</label><input type="text" id="cPosts"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="cVerified"> Verified badge</label>
+      <label class="check"><input type="checkbox" id="cIntro"> Show profile card at top of chat</label>
+    </div>
+
+    <div class="card">
+      <h2>Phone</h2>
+      <div class="row2">
+        <div><label>Clock</label><input type="text" id="pTime"></div>
+        <div><label>Battery %</label><input type="number" id="pBatt" min="1" max="100"></div>
+      </div>
+      <div class="row2">
+        <div><label>Seen text</label><input type="text" id="pSeenText"></div>
+        <div style="padding-top:22px"><label class="check" style="margin:0"><input type="checkbox" id="pSeen"> Show seen</label></div>
+      </div>
+      <label class="check"><input type="checkbox" id="pTyping"> Show typing indicator</label>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Add message</h2>
+      <div class="seg" id="fFrom"><button data-v="them" class="on">Them</button><button data-v="me">Me</button></div>
+      <label>Type</label>
+      <select id="fType">
+        <option value="text">Text</option>
+        <option value="voice">Voice message</option>
+        <option value="image">Photo</option>
+        <option value="sep">Time divider</option>
+      </select>
+      <div id="gText"><label id="lText">Message</label><textarea id="fText" placeholder="Type a message…"></textarea></div>
+      <div id="gImage" class="hidden"><label>Photo</label><input type="file" id="fPhoto" accept="image/*" class="file"><div class="hint" id="photoStatus"></div></div>
+      <div id="gVoice" class="hidden">
+        <label>Length (seconds)</label><input type="number" id="fDur" min="1" max="600" value="12">
+        <div class="row2" style="margin-top:8px">
+          <button class="btn" id="recBtn" type="button">● Record</button>
+          <label class="btn" style="margin:0;text-align:center">Upload audio<input type="file" id="fAudio" accept="audio/*" hidden></label>
+        </div>
+        <div class="hint" id="audioStatus">Optional: record or upload real audio. Without audio, the bubble still plays visually.</div>
+      </div>
+      <div id="gReact"><label>Reaction (optional emoji)</label><input type="text" id="fReact" placeholder="❤️ 😂 🔥"></div>
+      <div class="row2">
+        <button class="btn primary full" id="addBtn">Add message</button>
+        <button class="btn full hidden" id="cancelEdit">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Conversation</h2>
+      <div class="mlist" id="mlist"></div>
+    </div>
+
+    <div class="card">
+      <h2>Output</h2>
+      <div class="actions">
+        <button class="btn primary" id="exportBtn">⬇ Export PNG</button>
+        <button class="btn" id="playBtn">▶ Play conversation</button>
+        <button class="btn" id="sampleBtn">Load sample</button>
+        <button class="btn danger" id="clearBtn">Clear messages</button>
+      </div>
+      <div class="hint">Tip: use “Play conversation” with a screen recorder to make story/reel videos.</div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="phone" id="phone">
+      <div class="island"></div>
+      <div class="statusbar">
+        <span id="sbTime">9:41</span>
+        <div class="sb-right">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="17" height="12" viewBox="0 0 17 12" fill="#fff"><path d="M8.5 2.3c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.6 10.2 10.2 0 0 0 1.3 3.5l1.2 1.2c1.6-1.5 3.7-2.4 6-2.4zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.8 6.8 0 0 0-9.6 0L4.9 7.1c1-.9 2.2-1.4 3.6-1.4zm0 3.4c.5 0 1 .2 1.3.5L8.5 11 7.2 9.6c.3-.3.8-.5 1.3-.5z"/></svg>
+          <div class="batt"><div class="batt-body"><div class="batt-fill" id="battFill"></div></div><div class="batt-cap"></div></div>
+        </div>
+      </div>
+      <div class="header">
+        <span class="back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></span>
+        <img class="h-av" id="hAv" alt="">
+        <div class="h-txt"><div class="h-name" id="hName"></div><div class="h-sub" id="hSub"></div></div>
+        <div class="h-icons">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+          <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/></svg>
+        </div>
+      </div>
+      <div class="chat" id="chat"><div class="chat-inner" id="chatInner"></div></div>
+      <div class="composer">
+        <div class="pill">
+          <div class="cam"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4" fill="#3797f0"/></svg></div>
+          <div class="ph">Message…</div>
+          <div class="c-icons">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="home"><i></i><span class="mark">MOCKUP</span></div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const readURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+
+function avatarSVG(text, c1, c2){
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="160" height="160" fill="url(#g)"/><text x="80" y="101" font-family="Helvetica,Arial,sans-serif" font-size="62" font-weight="700" fill="#fff" text-anchor="middle">${text}</text></svg>`);
+}
+const BADGE = '<svg class="badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#0095f6"/><path d="M7 12.5l3.2 3.2L17.2 8.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const PAUSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+
+function sample(){
+  return {
+    contact:{name:'Maya Lane', username:'maya.lane', status:'Active now', avatar:avatarSVG('ML','#f58529','#c13584'), verified:false, followers:'1,284', posts:'86'},
+    showIntro:false, time:'9:41', battery:82, showSeen:true, seenText:'Seen', typing:false,
+    messages:[
+      {id:uid(), from:'sys', type:'sep', text:'Today 8:14 PM'},
+      {id:uid(), from:'them', type:'text', text:'did you see what happened in the group chat 😭'},
+      {id:uid(), from:'them', type:'text', text:'call me when you can'},
+      {id:uid(), from:'me', type:'text', text:'NO what happened??'},
+      {id:uid(), from:'them', type:'voice', duration:23},
+      {id:uid(), from:'me', type:'text', text:'stop 💀💀', reaction:'😂'},
+      {id:uid(), from:'me', type:'text', text:'😭'},
+      {id:uid(), from:'me', type:'voice', duration:8},
+    ]
+  };
+}
+
+let state;
+try { state = JSON.parse(localStorage.getItem('dmMockup')) || sample(); } catch { state = sample(); }
+let formFrom = 'them', editingId = null, pending = {}, playCount = null, playTyping = false;
+
+function save(){
+  try { localStorage.setItem('dmMockup', JSON.stringify(state)); }
+  catch { toast('Storage full — large photos/audio won’t survive a reload'); }
+}
+
+/* ---------- waveform ---------- */
+function seeded(str){ let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) | 0; return () => { h = (h * 1103515245 + 12345) & 0x7fffffff; return h / 0x7fffffff; }; }
+function waveBars(m){
+  const n = Math.min(38, Math.max(16, Math.round(12 + (m.duration || 5) * 1.1)));
+  const rnd = seeded(m.id); let out = '';
+  for (let i = 0; i < n; i++){ const edge = Math.min(i, n - 1 - i) < 3 ? .55 : 1; out += `<i style="height:${Math.round((5 + rnd() * 19) * edge)}px"></i>`; }
+  return out;
+}
+
+/* ---------- render phone ---------- */
+const emojiOnly = s => s && /^[\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}\s]+$/u.test(s) && [...s.replace(/\s|️|‍/g,'')].length <= 3;
+
+function render(animLast){
+  const c = state.contact;
+  $('#sbTime').textContent = state.time;
+  $('#battFill').style.width = Math.min(100, Math.max(1, +state.battery || 80)) + '%';
+  $('#hAv').src = c.avatar;
+  $('#hName').innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span>` + (c.verified ? BADGE : '');
+  $('#hSub').textContent = c.status || c.username;
+
+  const msgs = playCount == null ? state.messages : state.messages.slice(0, playCount);
+  let html = '';
+  if (state.showIntro) html += `<div class="intro"><img src="${c.avatar}" alt=""><div class="n">${esc(c.name)}${c.verified ? BADGE : ''}</div><div class="u">${esc(c.username)}</div><div class="s">${esc(c.followers)} followers · ${esc(c.posts)} posts</div><div class="vp">View profile</div></div>`;
+
+  msgs.forEach((m, i) => {
+    const anim = animLast && i === msgs.length - 1 ? ' pop' : '';
+    if (m.type === 'sep'){ html += `<div class="sep${anim}">${esc(m.text)}</div>`; return; }
+    const prev = msgs[i - 1], next = msgs[i + 1];
+    const sp = prev && prev.from === m.from && prev.type !== 'sep';
+    const sn = next && next.from === m.from && next.type !== 'sep';
+    const cls = ['row', m.from, sp ? 'cp' : 'gs', sn ? 'cn' : '', m.reaction ? 'react' : ''].join(' ') + anim;
+    let inner;
+    if (m.type === 'image') inner = `<img class="photo" src="${m.src || ''}" alt="">`;
+    else if (m.type === 'voice') inner = `<div class="bubble voice" data-id="${m.id}"><button class="vplay" data-id="${m.id}">${PLAY}</button><div class="wave">${waveBars(m)}</div><span class="vdur">${fmt(m.duration)}</span></div>`;
+    else if (emojiOnly(m.text)) inner = `<div class="emoji">${esc(m.text)}</div>`;
+    else inner = `<div class="bubble">${esc(m.text)}</div>`;
+    const react = m.reaction ? `<span class="react-pill">${esc(m.reaction)}</span>` : '';
+    const av = m.from === 'them' ? `<div class="av-slot">${sn ? '' : `<img src="${c.avatar}" alt="">`}</div>` : '';
+    html += `<div class="${cls}">${av}<div class="bwrap">${inner}${react}</div></div>`;
+  });
+
+  if (playTyping || (playCount == null && state.typing))
+    html += `<div class="row them gs typing pop"><div class="av-slot"><img src="${c.avatar}" alt=""></div><div class="bwrap"><div class="bubble"><i></i><i></i><i></i></div></div></div>`;
+
+  const last = msgs.filter(m => m.type !== 'sep').pop();
+  if (state.showSeen && last && last.from === 'me' && !playTyping && !(playCount == null && state.typing) && (playCount == null || playCount === state.messages.length))
+    html += `<div class="seen">${esc(state.seenText)}</div>`;
+
+  $('#chatInner').innerHTML = html;
+  const chat = $('#chat'); chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---------- voice playback ---------- */
+let player = null;
+function stopPlayer(){
+  if (!player) return;
+  player.audio && player.audio.pause();
+  cancelAnimationFrame(player.raf);
+  setProgress(player.id, 0, true);
+  player = null;
+}
+function setProgress(id, p, reset){
+  const b = document.querySelector(`.voice[data-id="${id}"]`); if (!b) return;
+  const m = state.messages.find(x => x.id === id);
+  const bars = b.querySelectorAll('.wave i'), on = Math.round(p * bars.length);
+  bars.forEach((el, i) => el.classList.toggle('on', !reset && i < on));
+  b.querySelector('.vdur').textContent = fmt(reset ? m.duration : m.duration * (1 - p));
+  b.querySelector('.vplay').innerHTML = reset ? PLAY : PAUSE;
+}
+$('#chat').addEventListener('click', e => {
+  const btn = e.target.closest('.vplay'); if (!btn) return;
+  const id = btn.dataset.id;
+  if (player && player.id === id){ stopPlayer(); return; }
+  stopPlayer();
+  const m = state.messages.find(x => x.id === id);
+  player = {id};
+  if (m.audio){
+    const a = new Audio(m.audio); player.audio = a;
+    a.ontimeupdate = () => setProgress(id, a.currentTime / (a.duration || m.duration));
+    a.onended = stopPlayer; a.play().catch(() => toast('Could not play audio'));
+    setProgress(id, 0);
+  } else {
+    const t0 = performance.now();
+    const tick = now => { const p = (now - t0) / (m.duration * 1000); if (p >= 1) return stopPlayer(); setProgress(id, p); player.raf = requestAnimationFrame(tick); };
+    player.raf = requestAnimationFrame(tick);
+  }
+});
+
+/* ---------- editor: character & phone ---------- */
+function bindField(sel, get, set, ev = 'input'){ const el = $(sel); get(el); el.addEventListener(ev, () => { set(el); save(); render(); }); }
+function syncEditor(){
+  const c = state.contact;
+  $('#avPrev').src = c.avatar;
+  $('#cName').value = c.name; $('#cUser').value = c.username; $('#cStatus').value = c.status;
+  $('#cFollowers').value = c.followers; $('#cPosts').value = c.posts;
+  $('#cVerified').checked = c.verified; $('#cIntro').checked = state.showIntro;
+  $('#pTime').value = state.time; $('#pBatt').value = state.battery;
+  $('#pSeen').checked = state.showSeen; $('#pSeenText').value = state.seenText; $('#pTyping').checked = state.typing;
+}
+[['#cName','name'],['#cUser','username'],['#cStatus','status'],['#cFollowers','followers'],['#cPosts','posts']]
+  .forEach(([s,k]) => $(s).addEventListener('input', e => { state.contact[k] = e.target.value; save(); render(); }));
+$('#cVerified').addEventListener('change', e => { state.contact.verified = e.target.checked; save(); render(); });
+$('#cIntro').addEventListener('change', e => { state.showIntro = e.target.checked; save(); render(); });
+$('#pTime').addEventListener('input', e => { state.time = e.target.value; save(); render(); });
+$('#pBatt').addEventListener('input', e => { state.battery = e.target.value; save(); render(); });
+$('#pSeen').addEventListener('change', e => { state.showSeen = e.target.checked; save(); render(); });
+$('#pSeenText').addEventListener('input', e => { state.seenText = e.target.value; save(); render(); });
+$('#pTyping').addEventListener('change', e => { state.typing = e.target.checked; save(); render(); });
+$('#avFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  state.contact.avatar = await shrinkImage(f, 320); $('#avPrev').src = state.contact.avatar; save(); render();
+});
+async function shrinkImage(file, max){
+  const url = await readURL(file);
+  return new Promise(res => { const img = new Image(); img.onload = () => {
+    const k = Math.min(1, max / Math.max(img.width, img.height)); const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', .88)); }; img.src = url; });
+}
+
+/* ---------- editor: message form ---------- */
+$('#fFrom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setFrom(b.dataset.v); });
+function setFrom(v){ formFrom = v; document.querySelectorAll('#fFrom button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function updateFormType(){
+  const t = $('#fType').value;
+  $('#gText').classList.toggle('hidden', !(t === 'text' || t === 'sep'));
+  $('#gImage').classList.toggle('hidden', t !== 'image');
+  $('#gVoice').classList.toggle('hidden', t !== 'voice');
+  $('#gReact').classList.toggle('hidden', t === 'sep');
+  $('#fFrom').classList.toggle('hidden', t === 'sep');
+  $('#lText').textContent = t === 'sep' ? 'Divider text' : 'Message';
+  $('#fText').placeholder = t === 'sep' ? 'Today 9:41 PM' : 'Type a message…';
+}
+$('#fType').addEventListener('change', updateFormType);
+$('#fPhoto').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; pending.src = await shrinkImage(f, 900); $('#photoStatus').textContent = 'Photo ready ✓'; });
+$('#fAudio').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  pending.audio = await readURL(f);
+  const a = new Audio(pending.audio);
+  a.onloadedmetadata = () => { if (isFinite(a.duration)) $('#fDur').value = Math.max(1, Math.round(a.duration)); };
+  $('#audioStatus').textContent = 'Audio attached ✓ ' + f.name;
+});
+let rec, chunks, recStart;
+$('#recBtn').addEventListener('click', async () => {
+  if (rec && rec.state === 'recording'){ rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const secs = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+      pending.audio = await readURL(new Blob(chunks, {type: rec.mimeType}));
+      $('#fDur').value = secs; $('#audioStatus').textContent = `Recorded ${fmt(secs)} ✓`; $('#recBtn').textContent = '● Record';
+    };
+    rec.start(); recStart = Date.now(); $('#recBtn').textContent = '■ Stop';
+  } catch (err) { toast('Microphone unavailable: ' + err.message); }
+});
+
+function resetForm(){
+  editingId = null; pending = {};
+  $('#fText').value = ''; $('#fReact').value = ''; $('#fPhoto').value = ''; $('#fAudio').value = '';
+  $('#photoStatus').textContent = ''; $('#audioStatus').textContent = 'Optional: record or upload real audio. Without audio, the bubble still plays visually.';
+  $('#addBtn').textContent = 'Add message'; $('#formTitle').textContent = 'Add message'; $('#cancelEdit').classList.add('hidden');
+}
+$('#addBtn').addEventListener('click', () => {
+  const type = $('#fType').value;
+  const old = editingId ? state.messages.find(m => m.id === editingId) : null;
+  const m = {id: editingId || uid(), type, from: type === 'sep' ? 'sys' : formFrom};
+  if (type === 'text' || type === 'sep'){ m.text = $('#fText').value.trim(); if (!m.text) return toast('Write something first'); }
+  if (type === 'image'){ m.src = pending.src || old?.src; if (!m.src) return toast('Choose a photo first'); }
+  if (type === 'voice'){ m.duration = Math.max(1, +$('#fDur').value || 5); m.audio = pending.audio || old?.audio || null; }
+  if (type !== 'sep' && $('#fReact').value.trim()) m.reaction = $('#fReact').value.trim();
+  if (editingId) state.messages[state.messages.findIndex(x => x.id === editingId)] = m;
+  else state.messages.push(m);
+  const keepFrom = formFrom;
+  resetForm(); setFrom(keepFrom === 'them' ? 'me' : 'them'); // auto-flip sender for fast back-and-forth
+  save(); render(true); renderList();
+});
+$('#fText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#addBtn').click(); });
+$('#cancelEdit').addEventListener('click', () => { resetForm(); renderList(); });
+
+function summary(m){
+  if (m.type === 'sep') return '— ' + m.text + ' —';
+  if (m.type === 'image') return '🖼 Photo';
+  if (m.type === 'voice') return '🎤 Voice ' + fmt(m.duration) + (m.audio ? ' (audio)' : '');
+  return m.text;
+}
+function renderList(){
+  const L = $('#mlist');
+  if (!state.messages.length){ L.innerHTML = '<div class="hint">No messages yet — add one above.</div>'; return; }
+  L.innerHTML = state.messages.map((m, i) => `<div class="mitem ${m.id === editingId ? 'editing' : ''}">
+    <span class="tag ${m.from}">${m.from === 'sys' ? 'TIME' : m.from.toUpperCase()}</span>
+    <span class="mtext">${esc(summary(m))}${m.reaction ? ' · ' + esc(m.reaction) : ''}</span>
+    <button data-a="up" data-i="${i}" title="Move up">↑</button><button data-a="down" data-i="${i}" title="Move down">↓</button>
+    <button data-a="edit" data-i="${i}" title="Edit">✎</button><button data-a="del" data-i="${i}" title="Delete">✕</button></div>`).join('');
+}
+$('#mlist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, M = state.messages;
+  if (b.dataset.a === 'up' && i > 0) [M[i-1], M[i]] = [M[i], M[i-1]];
+  if (b.dataset.a === 'down' && i < M.length - 1) [M[i+1], M[i]] = [M[i], M[i+1]];
+  if (b.dataset.a === 'del'){ if (M[i].id === editingId) resetForm(); M.splice(i, 1); }
+  if (b.dataset.a === 'edit'){
+    const m = M[i]; resetForm(); editingId = m.id;
+    $('#fType').value = m.type; updateFormType(); if (m.from !== 'sys') setFrom(m.from);
+    $('#fText').value = m.text || ''; $('#fReact').value = m.reaction || ''; $('#fDur').value = m.duration || 12;
+    if (m.type === 'image') $('#photoStatus').textContent = 'Current photo kept unless you choose a new one';
+    if (m.type === 'voice' && m.audio) $('#audioStatus').textContent = 'Current audio kept unless you replace it';
+    $('#addBtn').textContent = 'Update message'; $('#formTitle').textContent = 'Edit message'; $('#cancelEdit').classList.remove('hidden');
+  }
+  save(); render(); renderList();
+});
+
+/* ---------- output ---------- */
+$('#exportBtn').addEventListener('click', async () => {
+  if (!window.html2canvas) return toast('Export needs an internet connection (html2canvas)');
+  stopPlayer();
+  const phone = $('#phone'); phone.classList.add('exporting');
+  try {
+    const canvas = await html2canvas(phone, {backgroundColor:'#000', scale:3, useCORS:true, logging:false});
+    const a = document.createElement('a'); a.download = 'dm-mockup.png'; a.href = canvas.toDataURL('image/png'); a.click();
+  } catch (err) { toast('Export failed: ' + err.message); }
+  phone.classList.remove('exporting');
+});
+let playing = false;
+$('#playBtn').addEventListener('click', async () => {
+  if (playing){ playing = false; return; }
+  playing = true; $('#playBtn').textContent = '■ Stop'; stopPlayer();
+  playCount = 0; render();
+  await sleep(600);
+  for (let i = 0; i < state.messages.length && playing; i++){
+    const m = state.messages[i];
+    if (m.from === 'them'){
+      const prev = state.messages[i - 1];
+      playTyping = true; render(); await sleep(prev && prev.from === 'them' ? 700 : 1400); playTyping = false;
+    }
+    if (!playing) break;
+    playCount = i + 1; render(true);
+    await sleep(m.type === 'sep' ? 450 : m.from === 'me' ? 1000 : 750);
+  }
+  await sleep(400);
+  playing = false; playCount = null; playTyping = false; render(); $('#playBtn').textContent = '▶ Play conversation';
+});
+$('#sampleBtn').addEventListener('click', () => { if (!confirm('Replace everything with the sample chat?')) return; state = sample(); resetForm(); syncEditor(); save(); render(); renderList(); });
+$('#clearBtn').addEventListener('click', () => { if (!confirm('Delete all messages?')) return; state.messages = []; resetForm(); save(); render(); renderList(); });
+
+syncEditor(); updateFormType(); render(); renderList();
+</script>
+</body>
+</html>
